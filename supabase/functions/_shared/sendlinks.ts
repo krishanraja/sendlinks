@@ -399,7 +399,12 @@ function streamFile(
     if (!partial) write = deps.db.recordDownload(linkId, sent, complete, ipHash, ua);
     else if (complete && endsFile) write = deps.db.recordRangeDownload(linkId, sent, ipHash, ua);
     else return;
-    deps.waitUntil?.(write.catch(() => {}));
+    // The response is already gone, so the recipient keeps their file; but a receipt that did
+    // not land must say so in the function log, never vanish.
+    const logged = write.catch((e) => {
+      console.error("sendlinks receipt write failed", linkId, e instanceof Error ? e.message : String(e));
+    });
+    if (deps.waitUntil) deps.waitUntil(logged);
   };
 
   const body = new ReadableStream<Uint8Array>({
