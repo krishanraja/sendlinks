@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/sendlinks
 product: SendLinks
-as_of: 2026-12-19
+as_of: 2026-12-20
 head: 11454a8
 lifecycle: live
 production_url: none (two Supabase edge functions on the Mindmaker OS project)
@@ -22,10 +22,11 @@ Expiring, revocable, view-limited links to a file, text or url, made by the engi
 
 Krish's engine: every file that reaches a customer goes as a tracked link (DEL-002), so Control Center knows who opened what was sent.
 
-## Where it is right now (as of 2026-12-19)
+## Where it is right now (as of 2026-12-20)
 
 <!-- north-star-state {"week_of":"2026-11-09","week_target":null,"current":null,"current_as_of":null,"current_source":null,"urgency":4,"urgency_reason":"no North Star of its own yet; Krish sets one"} --> **North Star number: U4, not measured.** sendlinks has no North Star of its own yet (`docs/NORTH_STAR.md`); Krish sets one.
 
+- The operating guide now fits alongside all link safety and approval rules. The North Star remains unset. (2026-12-20)
 - A download receipt write that fails after the file has streamed is now logged as "sendlinks receipt write failed" in the sendlinks-open function log instead of being swallowed; no SQL or behaviour change for recipients. (2026-12-19)
 - the branch sweep takes an approved list (branch@sha) on a hand run and deletes each named branch only at that exact commit, skipping and logging anything else; the weekly run is unchanged. Copied from ai-harness's canonical script and workflow. (2026-11-15)
 - A weekly branch sweep (`.github/workflows/branch-sweep.yml`, Sunday 03:17 UTC, and by hand) deletes every remote branch whose work is already on main and lists each branch it keeps with why: unmerged work, an open pull request, protected (Ruling, Krish, 2026-11-15). The script is `.github/scripts/branch_sweep.py`, copied unchanged from ai-harness, which holds the canonical copy. (2026-11-15)
@@ -50,7 +51,7 @@ Krish's engine: every file that reaches a customer goes as a tracked link (DEL-0
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-19): Deploy sendlinks-open with Krish's yes so the logging reaches production, then run bash tests/run-local.sh where Postgres and Deno are installed.
+- Next (2026-12-20): Verify that the repository administration publisher sees no pending changes.
 - Then: mock the recipient click-through page (branded per venture, password form, read receipts) for Krish's approval; it also stops mail scanners counting as opens.
 - Waiting on Krish (fleet decisions, batch 2): narrowing Control Center's bearer to the ventures it uses and revoking the unused n8n bearer; the expired upload sweep; making `skill-deliveries` private; making `main` the default branch.
-- North Star check (2026-12-19): holds.
+- North Star check (2026-12-20): holds.
