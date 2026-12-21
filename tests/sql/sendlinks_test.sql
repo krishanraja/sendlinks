@@ -264,9 +264,30 @@ begin
   values ((r->>'link_id')::uuid, 'opened', 'ip-hash-old', ua, now() - interval '31 minutes');
   assert sendlinks.continue_link(r->>'token', 'ip-hash-old', ua)->>'reason' = 'no_recent_view', 'an open 31 minutes ago is too old';
 
-  -- Exhausted by real views: the second view is the last, and then nobody continues.
+  -- Exhausted by real views: the second view is the last. It plays through for its 30 minutes,
+  -- spends nothing more, and no new open is given (20261221234000_sendlinks_ranges_last_view).
   perform sendlinks.open_link(tok, null, 'ip-hash-b', ua, true);
-  assert sendlinks.continue_link(tok, ip, ua)->>'reason' = 'exhausted', 'an exhausted link is not continued';
+  assert (select sendlinks.link_state(l) from sendlinks.links l where id = lid) = 'exhausted', 'the second view is the last';
+  assert (sendlinks.continue_link(tok, 'ip-hash-b', ua)->>'ok')::boolean, 'the last allowed view continues';
+  assert (select view_count from sendlinks.links where id = lid) = 2, 'continuing an exhausted link spends nothing';
+  assert sendlinks.open_link(tok, null, 'ip-hash-b', ua, true)->>'reason' = 'exhausted', 'an exhausted link does not open again';
+
+  -- Once the last view is 30 minutes old an exhausted link gives out nothing, and it says so.
+  r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"Old last","bucket":"content-library","path":"guides/ai-readiness.pdf","max_views":2}');
+  update sendlinks.links set view_count = 2 where id = (r->>'link_id')::uuid;
+  insert into sendlinks.events (link_id, kind, ip_sha256, user_agent, at)
+  values ((r->>'link_id')::uuid, 'opened', ip, ua, now() - interval '31 minutes');
+  assert sendlinks.continue_link(r->>'token', ip, ua)->>'reason' = 'exhausted', 'an old last view is over';
+
+  -- Exhausted and then revoked or expired: refused at once, whatever was opened a moment ago.
+  r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"Ended","bucket":"content-library","path":"guides/ai-readiness.pdf","max_views":2}');
+  perform sendlinks.open_link(r->>'token', null, ip, ua, true);
+  perform sendlinks.open_link(r->>'token', null, ip, ua, true);
+  assert (sendlinks.continue_link(r->>'token', ip, ua)->>'ok')::boolean, 'exhausted, opened just now';
+  update sendlinks.links set expires_at = now() where id = (r->>'link_id')::uuid;
+  assert sendlinks.continue_link(r->>'token', ip, ua)->>'reason' = 'expired', 'an expired link is not continued';
+  perform sendlinks.revoke_link(c, (r->>'link_id')::uuid, 'test');
+  assert sendlinks.continue_link(r->>'token', ip, ua)->>'reason' = 'revoked', 'an exhausted link that is revoked is not continued';
 
   -- Revoked: refused even for the recent viewer.
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"Cut 2","bucket":"content-library","path":"guides/ai-readiness.pdf"}');

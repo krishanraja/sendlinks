@@ -95,3 +95,14 @@ object with no link), records the sweep on each link, and returns the paths; the
 them through the Storage API and a second dry run must list nothing. A revoked link whose expiry
 is still ahead keeps its file until that expiry passes: the rule is every link expired, not
 merely dead.
+
+## D12 2026-12-21: A limit counts opens, so the last allowed view plays through
+
+A player reads a file in pieces, and only the piece that starts at byte 0 spends a view. The byte range
+rule of 2026-11-14 said an exhausted link gives out nothing, and spending the last view is what exhausts
+a link, so the last allowed viewer always got a broken video. An exhausted link now serves later pieces
+while an open is under 30 minutes old, as an active link does. Accepted: in that window anyone holding the
+address can ask for the pieces after byte 0 without spending, which was already true of every active link;
+a link that must be seen once uses `max_views: 1` and stays whole file, one spend. Revoking or expiry
+still stops everything at once. Rejected: tying the pieces to the opener's address or agent, which broke
+phones (`20261114175146_sendlinks_ranges_any_viewer`).

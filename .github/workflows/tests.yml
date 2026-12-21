@@ -1,0 +1,48 @@
+# Runs the product's own suite on every pull request and on main: every migration on a throwaway
+# Postgres, the SQL tests, then the edge function handlers against that database. It needs no secret
+# and reaches no live project.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        # The live project runs Postgres 17 (docs/STATE.md).
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type check and lint the edge functions
+        run: |
+          deno check supabase/functions/*/*.ts
+          deno lint supabase/functions/
+      - name: Migrations, SQL tests and handler tests
+        run: bash tests/run-local.sh
