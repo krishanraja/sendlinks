@@ -14,7 +14,11 @@ How it works:
 - A password link shows the form and POSTs the password; a closed, used-up or unknown link shows
   why.
 
-Deploy (each step needs Krish's yes; none has been done):
+**Live since 2026-11-14 at `https://mindmake.co/l/`**, served by `krishanraja/mindmake`
+(`public/l/index.html`, a copy of this `index.html`; `/l/config.js` comes from that site's
+`SENDLINKS_OPEN_BASE`). A change here reaches recipients only when it is copied there and shipped.
+
+How it was deployed, for another venture's page (each step needs Krish's yes):
 1. Host this folder at `https://mindmake.co/l/` with every `/l/*` path served by `index.html`,
    and write `config.js` from `config.example.js` with the project's `sendlinks-open` address
    (`$SUPABASE_URL/functions/v1/sendlinks-open`, never committed).

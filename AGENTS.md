@@ -1,6 +1,6 @@
 # sendlinks
 
-Control Center and n8n use SendLinks for expiring, revocable, view-limited file, text and URL links with read receipts. Mindmaker OS hosts the `sendlinks` schema and `sendlinks-api` and `sendlinks-open` functions. See `NOW.md` for status, `docs/STATE.md` for current truth and `docs/DECISIONS.md` for rationale.
+Control Center uses SendLinks for expiring, revocable, view-limited file, text and URL links with open and download receipts, so whoever sends a thing knows whether it was opened. The n8n bearer is revoked. Mindmaker OS hosts the `sendlinks` schema and `sendlinks-api` and `sendlinks-open` functions. See `NOW.md` for status, `docs/STATE.md` for current truth and `docs/DECISIONS.md` for rationale.
 
 <!-- north-star:start -->
 ## North Star: read it first, every session
@@ -12,7 +12,7 @@ Control Center and n8n use SendLinks for expiring, revocable, view-limited file,
 
 - Public repo. Never put project URLs or refs, keys, JWTs, bearers or Postgres URLs in files, commits or PRs. Use `$SUPABASE_URL`, `$SUPABASE_PROJECT_REF` and secret names.
 - SendLinks never sends. Callers handle delivery and approvals.
-- Rules live in `sendlinks.*` SQL functions. Apply new schema migrations from `supabase/migrations/` to Mindmaker OS and verify migration history.
+- Rules live in `sendlinks.*` SQL functions. Apply new schema migrations from `supabase/migrations/` to Mindmaker OS and verify migration history. A merge deploys nothing: a function change is live only after `docs/DEPLOY.md` section 3 and a source readback.
 - Krish's yes, immediately before, for each of: minting or revoking a bearer, changing a client's `ventures`, deleting uploads (the expired sweep), and changing a bucket's permission (`skill-deliveries`). `docs/STATE.md`, "Open items", lists the ones waiting.
 - All prior work is on `main`. Use short-lived branches, merge by PR and delete them after merge. Only Krish changes the default branch (14 November 2026).
 - No em dashes in anything new.

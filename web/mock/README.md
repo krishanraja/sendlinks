@@ -1,8 +1,7 @@
 # Recipient page mock (I-29, D20)
 
-A rendered mock only. Nothing here is deployed or wired to `sendlinks-open`; Krish approves the
-mock before anything else is built (D5, krish-design: one rendered material surface, then
-explicit approval).
+**Approved and built, 2026-11-14.** A record of the mock Krish approved; the live page is described in
+`web/recipient/README.md`. Nothing in this folder is deployed or wired to `sendlinks-open`.
 
 - `recipient-page.html`: one page, Mindmake only. `?state=ready|password|gone`,
   `?theme=light|dark` (otherwise it follows the device).
@@ -15,5 +14,5 @@ What it is for: the click on "Play the video" is the open, so a mail scanner tha
 page spends nothing; the password form replaces POSTing JSON; the line under the button says
 plainly that opening is reported.
 
-Still needing Krish's yes, later and separately: deploying a public page, the `/l/` path on
-mindmake.co, and any environment change on a live function.
+The three steps that waited on Krish's yes (the public page, the `/l/` path on mindmake.co, the change to
+the live function's environment) were done on 2026-11-14 (`docs/STATE.md`).
