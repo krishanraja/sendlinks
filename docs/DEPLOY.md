@@ -5,8 +5,10 @@ shell that deploys; it is never written in this public repository. Each step bel
 separate production action and needs Krish's approval at the time it runs.
 
 Status: steps 1 to 5 done on 2026-10-22; both functions last deployed on 2026-11-14 (docs/STATE.md has
-the readback). Merging to `main` deploys nothing. **Waiting now:** step 3 for `sendlinks-open`, which is
-missing the receipt-write log line merged on 2026-12-19 (#35).
+the readback). Merging to `main` deploys nothing. **Waiting now, one approval, in this order:** step 1 for
+`20261221234000_sendlinks_ranges_last_view` (replaces one function, changes no data and works with the code
+already live), then step 3 for both functions: `sendlinks-open` lacks the receipt-write log line (#35) and
+the slow download fix, `sendlinks-api` lacks the clean-up of an upload whose link was not created.
 
 ## 1. Apply the migrations
 
@@ -17,7 +19,8 @@ nine `public.sendlinks_*` wrappers that only the service role can execute. `send
 (2026-11-14) adds `continue_link` and `record_range_download` and their two wrappers, for byte
 ranges. `sendlinks_sent` adds sent marks, `sendlinks_ranges_any_viewer` widens who a later byte range is
 served to, `sendlinks_sweep` picks expired uploads, and `sendlinks_link_card` adds the recipient page's
-card (all 2026-11-14). None writes the storage schema.
+card (all 2026-11-14). `sendlinks_ranges_last_view` (2026-12-21) lets the last view a limit allows play
+through; it replaces `continue_link` and adds no function. None writes the storage schema.
 
 Readback:
 

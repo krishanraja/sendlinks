@@ -3,6 +3,10 @@
 
 export type Json = Record<string, unknown>;
 
+// The database answered that the call failed, so nothing it did was kept. Any other throw
+// (a timeout, a lost connection) leaves open whether the call went through.
+export class RolledBackError extends Error {}
+
 export interface Db {
   authenticate(bearer: string): Promise<string | null>;
   createLink(clientId: string, body: Json): Promise<Json>;
@@ -229,7 +233,19 @@ async function createLink(deps: Deps, clientId: string, req: Request): Promise<R
     } catch { /* refused as invalid below */ }
   }
 
-  const r = await deps.db.createLink(clientId, body);
+  let r: Json;
+  try {
+    r = await deps.db.createLink(clientId, body);
+  } catch (e) {
+    if (uploaded && e instanceof RolledBackError) {
+      await deps.storage.remove(uploaded.bucket, uploaded.path).catch(() => {});
+    } else if (uploaded) {
+      // The link may exist with its answer lost, and a retry by ref reissues it onto this file,
+      // so the file stays. Say where it is: the sweep never touches a file with no link.
+      console.error("sendlinks upload kept, link outcome unknown", uploaded.bucket, uploaded.path);
+    }
+    throw e;
+  }
   // A refused or reissued link never points at this upload, so it would be orphaned.
   if (uploaded && (!r.ok || r.reissued)) {
     await deps.storage.remove(uploaded.bucket, uploaded.path).catch(() => {});

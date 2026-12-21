@@ -3,8 +3,9 @@ name: Closeout fold
 # is folded into NOW.md and removed, so pull requests never edit NOW.md at once
 # (Ruling, Krish, 2026-10-28). The fold is the harness's own code: the job runs
 # .claude/hooks/harness-closeout.mjs --fold only after proving the file is the
-# byte-for-byte copy from krishanraja/ai-harness (the same check as the fleet's
-# harness-repository-context.yml). Every attempt folds afresh from the newest
+# byte-for-byte copy from krishanraja/ai-harness. The expected hash is read from
+# harness-repository-context.yml, which the harness updates with the hook, so
+# the two can never disagree. Every attempt folds afresh from the newest
 # branch head, so another push landing first never leaves a conflicted NOW.md.
 on:
   push:
@@ -34,7 +35,7 @@ jobs:
           for attempt in 1 2 3; do
             git fetch --quiet origin "$GITHUB_REF_NAME" && git reset --quiet --hard "origin/$GITHUB_REF_NAME" || exit 1
             if ! ls now-notes/*.md >/dev/null 2>&1; then echo "No closeout notes to fold."; exit 0; fi
-            echo "9d6d1ac460c0d45df9bbc7a10b6cd40badcee45d6fad9ee95d84139726cf8790  .claude/hooks/harness-closeout.mjs" | sha256sum --check --status || { echo "::error::.claude/hooks/harness-closeout.mjs is not the harness copy"; exit 1; }
+            grep -m1 -oE '[0-9a-f]{64}  \.claude/hooks/harness-closeout\.mjs' .github/workflows/harness-repository-context.yml | sha256sum --check --status || { echo "::error::.claude/hooks/harness-closeout.mjs is not the harness copy"; exit 1; }
             status=0; node .claude/hooks/harness-closeout.mjs --fold || status=$?
             if [ -z "$(git status --porcelain -- NOW.md now-notes)" ]; then exit "$status"; fi
             git add -A -- NOW.md now-notes

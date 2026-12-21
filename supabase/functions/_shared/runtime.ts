@@ -3,9 +3,23 @@
 // direct Postgres connections hung on about one request in three (live canary, 2026-10-22),
 // so nothing here holds a database connection. Storage goes through the same service role.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import type { Db, Deps, Json, Storage } from "./sendlinks.ts";
+import { type Db, type Deps, type Json, RolledBackError, type Storage } from "./sendlinks.ts";
 
 const RPC_TIMEOUT_MS = 10_000;
+// How long Storage may take to start answering. The body is not timed: a 25 MB file on a slow
+// phone takes minutes, and cutting it off loses a read-once link its only view.
+const STORAGE_ANSWER_MS = 30_000;
+
+// PostgREST passes a Postgres error on with its five character SQLSTATE. That answer proves the
+// transaction rolled back; a timeout, a gateway error or a lost connection proves nothing.
+function sqlState(body: string): string | null {
+  try {
+    const code = (JSON.parse(body) as Json)?.code;
+    return typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
 
 export function restDb(supabaseUrl: string, serviceKey: string): Db {
   const rpc = async <T>(fn: string, args: Json): Promise<T> => {
@@ -20,7 +34,10 @@ export function restDb(supabaseUrl: string, serviceKey: string): Db {
       signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
     });
     const body = await res.text();
-    if (!res.ok) throw new Error(`rpc ${fn} answered ${res.status}: ${body.slice(0, 200)}`);
+    if (!res.ok) {
+      const message = `rpc ${fn} answered ${res.status}: ${body.slice(0, 200)}`;
+      throw sqlState(body) ? new RolledBackError(message) : new Error(message);
+    }
     return (body ? JSON.parse(body) : null) as T;
   };
   return {
@@ -58,16 +75,22 @@ export function restDb(supabaseUrl: string, serviceKey: string): Db {
   };
 }
 
-export function supabaseStorage(url: string, serviceKey: string): Storage {
+export function supabaseStorage(url: string, serviceKey: string, answerMs = STORAGE_ANSWER_MS): Storage {
   const sb = createClient(url, serviceKey, { auth: { persistSession: false } });
   return {
     async fetchObject(bucket, path, range) {
       const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, 60);
       if (error || !data) throw new Error(`signed url failed: ${error?.message}`);
-      return fetch(data.signedUrl, {
-        headers: range ? { Range: range } : {},
-        signal: AbortSignal.timeout(30_000),
-      });
+      const wait = new AbortController();
+      const timer = setTimeout(
+        () => wait.abort(new DOMException("storage did not answer in time", "TimeoutError")),
+        answerMs,
+      );
+      try {
+        return await fetch(data.signedUrl, { headers: range ? { Range: range } : {}, signal: wait.signal });
+      } finally {
+        clearTimeout(timer);
+      }
     },
     async upload(bucket, path, bytes, contentType) {
       const { error } = await sb.storage.from(bucket).upload(path, bytes, { contentType, upsert: false });

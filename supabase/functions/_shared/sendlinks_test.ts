@@ -3,7 +3,7 @@
 // and their bytes are kept in memory so downloads can be streamed back.
 import { assert, assertEquals, assertMatch } from "jsr:@std/assert@1.0.13";
 import postgres from "npm:postgres@3.4.5";
-import { makeApiHandler, makeOpenHandler, type Storage } from "./sendlinks.ts";
+import { makeApiHandler, makeOpenHandler, RolledBackError, type Storage } from "./sendlinks.ts";
 import { pgDb } from "./pg_db_test_only.ts";
 
 const dbUrl = Deno.env.get("SENDLINKS_TEST_DB_URL");
@@ -143,6 +143,28 @@ Deno.test({
       assertEquals((await res.json()).error, "venture_not_allowed");
       assertEquals(removed.length, 1);
       assertMatch(removed[0], /^sendlinks\/pulse\//);
+    });
+
+    await t.step("removes the upload when creating the link rolls back, keeps it when the outcome is unknown", async () => {
+      const attempt = async (error: Error) => {
+        const failing = makeApiHandler({ ...deps, db: { ...db, createLink: () => Promise.reject(error) } });
+        const form = new FormData();
+        form.append("meta", JSON.stringify({ venture: "mindmake", title: "Lost" }));
+        form.append("file", new File(["x"], "lost.pdf", { type: "application/pdf" }));
+        const before = new Set(objects.keys());
+        const gone = removed.length;
+        let thrown: unknown;
+        await failing(new Request(`${BASE}/sendlinks-api/links`, { method: "POST", headers: auth, body: form }))
+          .catch((e) => thrown = e);
+        assertEquals(thrown, error);
+        const uploaded = [...objects.keys()].filter((k) => !before.has(k));
+        assertEquals(uploaded.length, 1);
+        return { uploaded, removed: removed.slice(gone) };
+      };
+      const rolledBack = await attempt(new RolledBackError("rpc create_link answered 500"));
+      assertEquals(rolledBack.removed, rolledBack.uploaded);
+      const unknown = await attempt(new DOMException("timed out", "TimeoutError"));
+      assertEquals(unknown.removed, []);
     });
 
     await t.step("password links answer POST with JSON", async () => {
@@ -313,6 +335,25 @@ Deno.test({
       const cold = await visit(fresh.url, { headers: { ...phone, range: "bytes=2048-" } });
       assertEquals(cold.status, 403);
       await cold.body?.cancel();
+    });
+
+    await t.step("the last viewer a limit allows can play the video through, and nobody can open it again", async () => {
+      const video = new Uint8Array(4096).map((_, i) => i % 251);
+      const form = new FormData();
+      form.append("meta", JSON.stringify({ venture: "mindmake", title: "Last", max_views: 2 }));
+      form.append("file", new File([video], "last.mp4", { type: "video/mp4" }));
+      const { url, link_id } = await (await api(new Request(`${BASE}/sendlinks-api/links`, { method: "POST", headers: auth, body: form }))).json();
+      for (let i = 0; i < 2; i++) await (await visit(url, { headers: { range: "bytes=0-99" } })).arrayBuffer();
+      assertEquals((await status(link_id)).state, "exhausted");
+      const rest = await visit(url, { headers: { range: "bytes=100-" } });
+      assertEquals(rest.status, 206);
+      assertEquals(new Uint8Array(await rest.arrayBuffer()), video.slice(100));
+      await settled();
+      const s = await status(link_id);
+      assertEquals([s.views, s.receipts.downloads], [2, 1]);
+      const third = await visit(url, { headers: { range: "bytes=0-99" } });
+      assertEquals(third.status, 410);
+      await third.body?.cancel();
     });
 
     await t.step("a read-once file ignores ranges: whole file, one spend, then gone", async () => {

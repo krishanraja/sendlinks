@@ -20,8 +20,8 @@ Control Center uses SendLinks for expiring, revocable, view-limited file, text a
 ## Checks
 
 ```sh
-bash scripts/check-no-secrets.sh   # what CI runs on every push and pull request
-bash tests/run-local.sh            # needs a local Postgres and Deno: SQL suites, then the handler tests
+bash scripts/check-no-secrets.sh   # CI, on every push and pull request
+bash tests/run-local.sh            # CI too (tests.yml); needs a local Postgres and Deno: SQL suites, then the handler tests
 deno check supabase/functions/*/index.ts && deno lint supabase/functions/   # the edge functions, before a deploy
 ```
 
