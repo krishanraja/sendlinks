@@ -26,6 +26,7 @@ Krish's engine: every file that reaches a customer goes as a tracked link (DEL-0
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":null,"current":null,"current_as_of":null,"current_source":null,"urgency":4,"urgency_reason":"no North Star of its own yet; Krish sets one"} --> **North Star number: U4, not measured.** sendlinks has no North Star of its own yet (`docs/NORTH_STAR.md`); Krish sets one.
 
+- Three delivery faults are fixed in `main` and not live: a download longer than 30 seconds was cut off, the last viewer a limit allows could not play a video through, and an upload stayed behind when creating its link failed. The full test suite now runs on every pull request. (2026-12-21)
 - **Live, and in use.** `sendlinks-api`, `sendlinks-open` and the recipient page at `mindmake.co/l/<link>` serve every link Control Center makes, the last one on 14 December. All seven migrations are applied; no wrapper is open to anon or signed-in users. (Mindmaker OS, read-only, 2026-12-21)
 - **Merged but not live: the receipt-write log line (#35, 2026-12-19).** The deployed `sendlinks-open` dates from 2026-11-14 and still swallows a failed receipt write, so a lost download receipt leaves no trace today. (Source read back, 2026-12-21)
 - **Built but unused: sent marks.** None of the links Control Center has made carries one, so a link's life still counts from the draft and not from the send. (Read 2026-12-21)
@@ -34,6 +35,7 @@ Krish's engine: every file that reaches a customer goes as a tracked link (DEL-0
 
 ## What changed recently
 
+- 2026-12-21 a fleet check found that files on slow connections arrived broken while the view was spent, and that pull requests ran no product test. The closeout fold also checked for an old hook, so the next note would have failed on main; it now reads the expected hash from the harness's own workflow.
 - 2026-12-21 the documents were checked against the live project. They called a merged fix live because nobody had read back the deployment, and still asked Krish to approve a page that went live on 14 November.
 - 2026-12-19 The false-green sweep found the streamed-file receipt write ended in an empty catch, so a failed recordDownload or recordRangeDownload left no trace anywhere. Fixed in code (#35); the deploy is the next step below.
 
@@ -41,7 +43,7 @@ Earlier changes are in `docs/history/LOG.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-21): a session deploys `sendlinks-open` from `main` (`docs/DEPLOY.md` section 3), on Krish's yes at the time; done when the deployed source, read back, contains "sendlinks receipt write failed" and a canary file link still streams.
+- Next (2026-12-21): on Krish's yes, a session applies `20261221234000_sendlinks_ranges_last_view` and then deploys `sendlinks-api` and `sendlinks-open` from `main` (`docs/DEPLOY.md` sections 1 and 3); done when the deployed sources match `main`, "sendlinks receipt write failed" included, and a canary file link still streams.
 - Hold: the North Star. Only Krish sets it. The open and download receipts already stored can measure a number about links being opened as soon as they choose one.
 - Hold: sent marks. A session in `krishanraja/control-center` calls `POST /links/{id}/sent` when a message goes; done when a sent link reads back `sent_at`.
 - Hold: the iPhone check. A session makes a fresh mp4 link with `make_send_link`; Krish opens it on an iPhone; the result goes in `docs/STATE.md`.
