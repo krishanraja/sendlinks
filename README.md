@@ -1,10 +1,13 @@
 # SendLinks
 
 Expiring, revocable, view-limited links to resources, created by the Mindmake engine for any
-venture and opened by the person it was meant for. Modelled on Bitwarden Send (text, file or url;
+venture and opened by the person it was meant for. The result it exists for: whatever goes to a
+customer goes as a link that ends when it should, and the sender knows whether it was opened.
+Krish has not set a North Star yet ([`docs/NORTH_STAR.md`](docs/NORTH_STAR.md)); where it stands and
+the next step are in [`NOW.md`](NOW.md). Modelled on Bitwarden Send (text, file or url;
 expiry; max views; optional password; revoke), rebuilt lean on the Mindmaker OS Supabase project.
 
-The engine (n8n, Control Center, agents) asks for a link, puts it in whatever it is sending, and
+The engine (Control Center today; any caller with a bearer) asks for a link, puts it in whatever it is sending, and
 can later ask whether it was opened. Sending the message itself stays with the existing send lanes
 and their approvals; SendLinks never emails anyone.
 
@@ -18,15 +21,16 @@ and their approvals; SendLinks never emails anyone.
   images, plain text, mp4 and mp3 open in the browser; anything else downloads, sandboxed.
 - Video and audio can be played and seeked on a phone: the open route answers byte ranges
   (`Accept-Ranges: bytes`, `206` with `Content-Range`). A piece starting at byte 0 is an open and
-  spends a view; a later piece spends nothing and is served only to the viewer (same IP hash and
-  user agent) who spent a view in the last 30 minutes, while the link is still active. Read-once
+  spends a view; a later piece spends nothing and is served while anyone has opened the link in the
+  last 30 minutes and it is still active (phones change address and agent mid-file). Read-once
   and password links ignore ranges and stay whole file, one spend. With ranges, the download
   receipt is the last byte of the file served in any piece, once per viewer per 30 minutes.
 - Optional `max_views` (1 means read once), optional password (bcrypt, locks after 10 wrong tries).
 - Chat unfurlers and scanners that name themselves (Slack, LinkedIn, WhatsApp, Googlebot, `HEAD`,
   curl) see the title only and never spend a view. Mail scanners that pose as browsers (Outlook
-  Safe Links, Proofpoint, Mimecast) do spend views and can see the content, so do not email a
-  `max_views: 1` link until the recipient page with a click-through exists.
+  Safe Links, Proofpoint, Mimecast) land on the recipient page, whose load spends nothing; only the
+  click opens the link. A link used at its `sendlinks-open` address directly, as every link made
+  before 14 November 2026 is, has no such page: a scanner can spend its view and see the content.
 - If the content cannot be handed over (Storage error), the view is given back and the
   recipient gets a 503 to retry.
 - Every open, denial and preview is written to an append-only event log. IPs are kept only as a
@@ -37,7 +41,7 @@ and their approvals; SendLinks never emails anyone.
 ## API
 
 Base: `$SUPABASE_URL/functions/v1/sendlinks-api`, where `SUPABASE_URL` is the Mindmaker OS project's
-address, held in the caller's environment (Control Center and n8n each have it). It is never written
+address, held in the caller's environment. It is never written
 in this public repository.
 Auth: `Authorization: Bearer sl_...` (one bearer per caller, see docs/DEPLOY.md).
 
@@ -71,7 +75,7 @@ bucket under `<venture>/<yyyy-mm>/<uuid>/`.
 Response `201` (or `200` on reissue):
 
 ```json
-{ "ok": true, "link_id": "8f0c...", "url": "https://.../sendlinks-open/Qm9...", "expires_at": "...", "state": "active", "reissued": false }
+{ "ok": true, "link_id": "8f0c...", "url": "https://mindmake.co/l/Qm9...", "expires_at": "...", "state": "active", "reissued": false }
 ```
 
 Errors: `401 unauthorized`, `409 duplicate_ref | link_inactive`, `400 unknown_venture | venture_not_allowed |
@@ -93,8 +97,8 @@ A caller only ever sees its own links.
 - **Open receipt**: the recipient opened the link (unfurlers and named scanners excluded).
 - **Download receipt**: every byte of the file reached them. A tab closed mid-file is logged as
   `download_incomplete` and does not count.
-- **Read receipt**: not yet. Knowing they actually spent time on it needs the recipient page,
-  which will report time on page; until then `opened` plus `downloaded` is the signal.
+- **Read receipt**: not built. The recipient page is live but does not report time on page, so
+  `opened` plus `downloaded` is the signal.
 
 ### List links with receipts: `GET /links`
 
@@ -126,17 +130,24 @@ the expiry it was made with. `sent_at` shows in `GET /links/{id}` and `GET /link
 
 ## Opening a link
 
-`GET {url}`: a url link redirects to its target, a file link streams the file, a text link
-returns plain text. `POST {url}` with `{"password": "..."}` streams a file link and returns JSON
-(`kind`, `title`, `url` or `text`) for the others; password links need this until the recipient
-page exists. Refusals: `404` unknown, `410` expired, withdrawn or used up, `401` password needed,
+A new link opens the recipient page (`web/recipient/`, live at `mindmake.co/l/{token}`, Mindmake
+branding only): it shows the title, kind, size and expiry without spending a view, takes the password,
+and opens the content only on the click. The page, and any caller that skips it, talks to
+`$SUPABASE_URL/functions/v1/sendlinks-open/{token}`:
+
+`GET .../{token}/meta`: the card the page shows; spends nothing.
+`GET .../{token}`: a url link redirects to its target, a file link streams the file, a text link
+returns plain text. `POST .../{token}` with `{"password": "..."}` streams a file link and returns JSON
+(`kind`, `title`, `url` or `text`) for the others; a password link always opens this way.
+Refusals: `404` unknown, `410` expired, withdrawn or used up, `401` password needed,
 `403` wrong password, `423` locked, `503` try again (view refunded).
 
 ## From n8n
 
-The n8n bearer (all ventures) is in Supabase Vault as `sendlinks_n8n_bearer` and already in n8n as
-the **Header Auth** credential `SendLinks`, which only sends to the SendLinks domain. Select that
-credential on an HTTP Request node, `POST`, URL as above, JSON body:
+**Not connected.** The n8n bearer was revoked on 14 November 2026, so the n8n credential `SendLinks`
+and the Vault secret `sendlinks_n8n_bearer` no longer authenticate. To use n8n again, mint it a new
+bearer on Krish's yes (`docs/DEPLOY.md` section 4) and store it as a **Header Auth** credential
+limited to the SendLinks domain. Then, on an HTTP Request node, `POST`, URL as above, JSON body:
 
 ```json
 {
@@ -165,5 +176,6 @@ it with a fake Storage. Needs `psql`, a local Postgres and Deno.
 supabase/migrations/   schema and the SQL engine (all rules live here)
 supabase/functions/    sendlinks-api, sendlinks-open, _shared (HTTP layer, wiring, tests)
 tests/                 local harness and SQL tests
-docs/                  STATE.md (current truth), DECISIONS.md, DEPLOY.md
+web/                   recipient/ (the live page's source), mock/ (the approved mock, a record)
+docs/                  STATE.md (current truth), DECISIONS.md, DEPLOY.md, history/LOG.md
 ```

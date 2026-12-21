@@ -4,7 +4,9 @@ Target: the Mindmaker OS Supabase project (us-west-2), whose ref is `$SUPABASE_P
 shell that deploys; it is never written in this public repository. Each step below is a
 separate production action and needs Krish's approval at the time it runs.
 
-Status: steps 1 to 5 done on 2026-10-22 (docs/STATE.md has the readback).
+Status: steps 1 to 5 done on 2026-10-22; both functions last deployed on 2026-11-14 (docs/STATE.md has
+the readback). Merging to `main` deploys nothing. **Waiting now:** step 3 for `sendlinks-open`, which is
+missing the receipt-write log line merged on 2026-12-19 (#35).
 
 ## 1. Apply the migrations
 
@@ -13,13 +15,15 @@ Apply `supabase/migrations/*.sql` in order through the Management API migrations
 `sendlinks_core` creates the `sendlinks` schema. `sendlinks_receipts` adds receipts, webhooks and
 nine `public.sendlinks_*` wrappers that only the service role can execute. `sendlinks_ranges`
 (2026-11-14) adds `continue_link` and `record_range_download` and their two wrappers, for byte
-ranges. None writes the storage schema.
+ranges. `sendlinks_sent` adds sent marks, `sendlinks_ranges_any_viewer` widens who a later byte range is
+served to, `sendlinks_sweep` picks expired uploads, and `sendlinks_link_card` adds the recipient page's
+card (all 2026-11-14). None writes the storage schema.
 
 Readback:
 
 ```sql
 select count(*) from information_schema.tables where table_schema = 'sendlinks';      -- 4
-select count(*) from pg_proc where pronamespace = 'sendlinks'::regnamespace;          -- 18 since sendlinks_ranges
+select count(*) from pg_proc where pronamespace = 'sendlinks'::regnamespace;          -- 21 since sendlinks_link_card
 select count(*) from pg_proc p where pronamespace = 'public'::regnamespace and proname like 'sendlinks\_%'
    and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'));  -- 0
 select has_schema_privilege('anon', 'sendlinks', 'usage');                            -- false
@@ -45,11 +49,15 @@ supabase functions deploy sendlinks-open --project-ref "$SUPABASE_PROJECT_REF" -
 
 They use the platform-injected `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, and reach the
 database only through PostgREST (D7).
-Optional secret `SENDLINKS_PUBLIC_BASE` once a short domain fronts `sendlinks-open`.
+The secret `SENDLINKS_PUBLIC_BASE` is set to `https://mindmake.co/l` (2026-11-14), so new links point at the
+recipient page; without it links use the `sendlinks-open` address.
+
+Readback: the function's update time is today and its deployed source matches `main`. Then run the canary
+in section 5.
 
 ## 4. Mint a bearer per caller
 
-Done for n8n (all ventures), written straight into Vault so it never left the database:
+Done for n8n on 2026-10-22 (all ventures; revoked 2026-11-14), written straight into Vault so it never left the database:
 `select vault.create_secret(sendlinks.mint_client('n8n', null), 'sendlinks_n8n_bearer', '...')`.
 Read it in the SQL editor with
 `select decrypted_secret from vault.decrypted_secrets where name = 'sendlinks_n8n_bearer'`.
@@ -75,7 +83,8 @@ caller), then revoke the canary client.
 
 ## Rollback
 
-Functions: `supabase functions delete sendlinks-api` and `sendlinks-open` (nothing else calls them).
+Functions: redeploy the previous source first. Deleting `sendlinks-api` or `sendlinks-open` stops Control
+Center making links and breaks every link already sent, the mindmake.co page included.
 Database: `drop schema sendlinks cascade;` removes everything this migration created and nothing
 else. Bucket: empty and delete `sendlinks` through the Storage API. Each of these is a deletion and
 needs its own approval.
