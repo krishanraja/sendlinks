@@ -17,6 +17,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Krish's banned fonts: a pull request may not add one. The list, the exception test and the check live in ai-harness.
+  font-rule:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: krishanraja/ai-harness/.github/workflows/font-rule.yml@main
+
   suite:
     runs-on: ubuntu-latest
     timeout-minutes: 10
