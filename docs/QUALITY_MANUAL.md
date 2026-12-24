@@ -47,7 +47,7 @@ Pick a part and read its entry. Follow [The loop](#the-loop). Change one thing, 
 
 ### Receipts
 
-- **Bar.** Every open and every complete download is recorded once, and one that could not be written says so in the log.
+- **Bar.** Every open is recorded. A complete download is recorded once; for a file fetched in pieces, once per viewer in 30 minutes. A receipt that could not be written says so in the log.
 - **Good.** 22 October 2026: a live canary link recorded created, opened and downloaded, and the caller's webhook was called ([STATE.md](STATE.md)).
 - **Bad.** Until 19 December 2026 a receipt that failed to save left no trace (3bf3e5c). The live version still does this.
 - **Check.** Blocks the merge: `bash tests/run-local.sh` covers opens, cut-off downloads, webhooks and a receipt that fails to save. `bash tests/breakages.sh` makes that last failure silent again and must catch it. Nothing counts receipts lost in real use.
@@ -58,7 +58,7 @@ Pick a part and read its entry. Follow [The loop](#the-loop). Change one thing, 
 
 ### Making a link and ending it
 
-- **Bar.** The rules in the [README](../README.md), "What it guarantees": 7 days unless told otherwise, 90 at most, and an ended link gives out nothing. The same `ref` never makes a second link.
+- **Bar.** The rules in the [README](../README.md), "What it guarantees": 7 days unless told otherwise, 90 at most. An expired or withdrawn link gives out nothing. A used-up link takes no new open, and a video already opened can go on for 30 minutes. The same `ref` never makes a second link, and a caller makes links only for its own ventures and sees only its own links.
 - **Good.** Two requests with one `ref` at the same moment: one wins and the other is told so (`supabase/functions/_shared/sendlinks_test.ts`).
 - **Bad.** 22 October 2026: about one request in three hung on its first database call in the live canary, so the functions stopped connecting directly ([DECISIONS.md](DECISIONS.md), D7).
 - **Check.** Blocks the merge: `bash tests/run-local.sh` builds the database from every migration on Postgres 17, as the live project runs, then runs `tests/sql/sendlinks_test.sql`. It cannot show whether the live database has the same migrations.

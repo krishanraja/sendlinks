@@ -83,13 +83,14 @@ Response `201` (or `200` on reissue):
 { "ok": true, "link_id": "8f0c...", "url": "https://mindmake.co/l/Qm9...", "expires_at": "...", "state": "active", "reissued": false }
 ```
 
-Errors: `401 unauthorized`, `404 not_found`, `409 duplicate_ref | link_inactive`, `400 unknown_venture | venture_not_allowed |
+Errors: `401 unauthorized`, `409 duplicate_ref | link_inactive`, `400 unknown_venture | venture_not_allowed |
 bucket_not_allowed | object_not_found | bad_expiry | invalid`, `413 file_size`.
 
 ### Read a link: `GET /links/{link_id}`
 
 State (`active`, `expired`, `revoked`, `exhausted`, `locked`), receipts, and the latest 50 events.
-A caller only ever sees its own links.
+A caller only ever sees its own links. Any other id answers `404 not_found`, and so do the `sent` and
+`revoke` routes below.
 
 ```json
 "receipts": {
