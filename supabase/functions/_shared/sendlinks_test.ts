@@ -3,7 +3,7 @@
 // and their bytes are kept in memory so downloads can be streamed back.
 import { assert, assertEquals, assertMatch } from "jsr:@std/assert@1.0.13";
 import postgres from "npm:postgres@3.4.5";
-import { makeApiHandler, makeOpenHandler, RolledBackError, type Storage } from "./sendlinks.ts";
+import { type Db, makeApiHandler, makeOpenHandler, RolledBackError, type Storage } from "./sendlinks.ts";
 import { pgDb } from "./pg_db_test_only.ts";
 
 const dbUrl = Deno.env.get("SENDLINKS_TEST_DB_URL");
@@ -526,4 +526,28 @@ Deno.test({
     await db.end();
     await sql.end();
   },
+});
+
+Deno.test("a receipt that does not land is written to the log, and the recipient keeps the file", async () => {
+  const logged: unknown[][] = [];
+  const error = console.error;
+  console.error = (...args: unknown[]) => void logged.push(args);
+  try {
+    const pending: Promise<unknown>[] = [];
+    const open = makeOpenHandler({
+      db: {
+        openLink: () => Promise.resolve({ ok: true, kind: "file", link_id: "link-1", bucket: "b", path: "p", file_name: "a.pdf", content_type: "application/pdf" }),
+        recordDownload: () => Promise.reject(new Error("database away")),
+      } as unknown as Db,
+      storage: { fetchObject: () => Promise.resolve(new Response("the file")) } as unknown as Storage,
+      publicBase: BASE,
+      waitUntil: (p) => void pending.push(p),
+    });
+    const res = await open(new Request(`${BASE}/sendlinks-open/${"A".repeat(43)}`));
+    assertEquals([res.status, await res.text()], [200, "the file"]);
+    await Promise.all(pending);
+  } finally {
+    console.error = error;
+  }
+  assertEquals(logged, [["sendlinks receipt write failed", "link-1", "database away"]]);
 });
