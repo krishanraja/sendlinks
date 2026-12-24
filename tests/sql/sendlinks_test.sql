@@ -25,25 +25,25 @@ declare
   r jsonb;
 begin
   r := sendlinks.create_link(c, '{"venture":"pulse","kind":"url","title":"x","url":"https://a.b"}');
-  assert r->>'error' = 'venture_not_allowed', 'client scoped to its ventures: ' || r;
+  assert r->>'error' = 'venture_not_allowed', 'client scoped to its ventures: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"nope","kind":"url","title":"x","url":"https://a.b"}');
-  assert r->>'error' = 'unknown_venture', 'unknown venture: ' || r;
+  assert r->>'error' = 'unknown_venture', 'unknown venture: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"http://a.b"}');
-  assert r->>'error' = 'invalid', 'https only: ' || r;
+  assert r->>'error' = 'invalid', 'https only: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x"}');
-  assert r->>'error' = 'invalid', 'url kind needs url: ' || r;
+  assert r->>'error' = 'invalid', 'url kind needs url: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"https://a.b","expires_in_hours":5000}');
-  assert r->>'error' = 'bad_expiry', 'expiry capped at 90 days: ' || r;
+  assert r->>'error' = 'bad_expiry', 'expiry capped at 90 days: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"https://a.b","max_views":"lots"}');
-  assert r->>'error' = 'invalid', 'bad number: ' || r;
+  assert r->>'error' = 'invalid', 'bad number: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"https://a.b","expires_in_hours":"soon"}');
-  assert r->>'error' = 'invalid', 'bad expiry number: ' || r;
+  assert r->>'error' = 'invalid', 'bad expiry number: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"x","bucket":"private-stuff","path":"secret.txt"}');
-  assert r->>'error' = 'bucket_not_allowed', 'bucket allowlist: ' || r;
+  assert r->>'error' = 'bucket_not_allowed', 'bucket allowlist: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"x","bucket":"content-library","path":"missing.pdf"}');
-  assert r->>'error' = 'object_not_found', 'object must exist: ' || r;
+  assert r->>'error' = 'object_not_found', 'object must exist: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"x","bucket":"content-library","path":"../etc"}');
-  assert r->>'error' = 'object_not_found', 'traversal refused: ' || r;
+  assert r->>'error' = 'object_not_found', 'traversal refused: ' || r::text;
   raise notice 'ok: create validation';
 end $$;
 
@@ -56,22 +56,22 @@ begin
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"AI readiness guide",
         "bucket":"content-library","path":"guides/ai-readiness.pdf","recipient_email":"Sam@Example.com",
         "purpose":"lead-magnet","ref":"lead-42"}');
-  assert (r->>'ok')::boolean, 'file link created: ' || r;
+  assert (r->>'ok')::boolean, 'file link created: ' || r::text;
   assert length(r->>'token') = 43, 'token is 43 chars';
   assert not exists (select 1 from sendlinks.links where token_sha256 = r->>'token'), 'token not stored';
   insert into t values ('file_token', r->>'token'), ('file_id', r->>'link_id');
 
   o := sendlinks.open_link(r->>'token', null, 'iphash', 'Mozilla/5.0');
-  assert (o->>'ok')::boolean and o->>'kind' = 'file', 'file opens: ' || o;
-  assert o->>'bytes' = '48213' and o->>'content_type' = 'application/pdf', 'metadata from storage: ' || o;
+  assert (o->>'ok')::boolean and o->>'kind' = 'file', 'file opens: ' || o::text;
+  assert o->>'bytes' = '48213' and o->>'content_type' = 'application/pdf', 'metadata from storage: ' || o::text;
   assert o->>'file_name' = 'ai-readiness.pdf', 'default file name';
   assert (select recipient_email from sendlinks.links where id = (r->>'link_id')::uuid) = 'sam@example.com', 'email lowercased';
 
   -- Idempotency: same ref is refused, or reissued with a new token that replaces the old one.
   o := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"https://a.b","ref":"lead-42"}');
-  assert o->>'error' = 'duplicate_ref' and o->>'link_id' = r->>'link_id', 'duplicate ref: ' || o;
+  assert o->>'error' = 'duplicate_ref' and o->>'link_id' = r->>'link_id', 'duplicate ref: ' || o::text;
   o := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"https://a.b","ref":"lead-42","on_duplicate":"reissue"}');
-  assert (o->>'reissued')::boolean and o->>'link_id' = r->>'link_id' and o->>'token' <> r->>'token', 'reissue: ' || o;
+  assert (o->>'reissued')::boolean and o->>'link_id' = r->>'link_id' and o->>'token' <> r->>'token', 'reissue: ' || o::text;
   assert sendlinks.open_link(r->>'token')->>'reason' = 'not_found', 'old token dead after reissue';
   assert (sendlinks.open_link(o->>'token')->>'ok')::boolean, 'new token works';
   assert (sendlinks.open_link(o->>'token')->>'views')::int = 3, 'views accumulate across reissue';
@@ -86,11 +86,11 @@ declare
 begin
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"text","title":"Access code","text":"XK-22","max_views":2}');
   o := sendlinks.open_link(r->>'token', null, null, null, false);
-  assert (o->>'preview')::boolean and o->>'text' is null, 'preview hides content: ' || o;
+  assert (o->>'preview')::boolean and o->>'text' is null, 'preview hides content: ' || o::text;
   assert (sendlinks.open_link(r->>'token')->>'text') = 'XK-22', 'first view';
   assert (sendlinks.open_link(r->>'token')->>'views') = '2', 'second view';
   o := sendlinks.open_link(r->>'token');
-  assert o->>'reason' = 'exhausted', 'third view refused: ' || o;
+  assert o->>'reason' = 'exhausted', 'third view refused: ' || o::text;
   assert (select view_count from sendlinks.links where id = (r->>'link_id')::uuid) = 2, 'preview did not spend a view';
   assert sendlinks.open_link(r->>'token', null, null, null, false)->>'reason' = 'exhausted', 'preview of exhausted link refused';
   raise notice 'ok: max views, previews';
@@ -132,7 +132,7 @@ begin
   assert sendlinks.open_link(r->>'token')->>'reason' = 'revoked', 'revoked link refused';
 
   s := sendlinks.link_status(c, (select v from t where k = 'file_id')::uuid);
-  assert s->>'state' = 'active' and (s->>'views')::int = 3, 'status: ' || s;
+  assert s->>'state' = 'active' and (s->>'views')::int = 3, 'status: ' || s::text;
   assert jsonb_array_length(s->'events') = 5, 'events: created, opened, reissued, opened, opened: ' || (s->'events');
   raise notice 'ok: expiry, revoke, status, client isolation';
 end $$;
@@ -145,25 +145,25 @@ declare
 begin
   -- Review findings, 2026-10-22.
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"x","bucket":"sendlinks","path":"pulse/2026-10/0b7e/pulse-only.pdf"}');
-  assert r->>'error' = 'object_not_found', 'another venture''s upload cannot be linked: ' || r;
+  assert r->>'error' = 'object_not_found', 'another venture''s upload cannot be linked: ' || r::text;
 
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"x","bucket":"content-library","path":"odd/R&D #3?.pdf"}');
-  assert (select file_name from sendlinks.links where id = (r->>'link_id')::uuid) = 'R-D -3-.pdf', 'file name made url safe: ' || r;
+  assert (select file_name from sendlinks.links where id = (r->>'link_id')::uuid) = 'R-D -3-.pdf', 'file name made url safe: ' || r::text;
 
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"http://a.b"}');
-  assert r->>'detail' = 'url must be https and at most 2048 chars', 'readable detail: ' || r;
+  assert r->>'detail' = 'url must be https and at most 2048 chars', 'readable detail: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"https://例え.jp/"}');
-  assert r->>'error' = 'invalid', 'non-ascii url refused in sql: ' || r;
+  assert r->>'error' = 'invalid', 'non-ascii url refused in sql: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"text","title":"x","url":"https://a.b"}');
-  assert r->>'detail' like 'kind must be%', 'shape detail: ' || r;
-  assert r::text !~ 'constraint|links_', 'no internal names leak: ' || r;
+  assert r->>'detail' like 'kind must be%', 'shape detail: ' || r::text;
+  assert r::text !~ 'constraint|links_', 'no internal names leak: ' || r::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"https://a.b","max_views":"lots"}');
-  assert r->>'detail' = 'a number, date or id field is malformed', 'cast detail: ' || r;
+  assert r->>'detail' = 'a number, date or id field is malformed', 'cast detail: ' || r::text;
 
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"https://a.b","ref":"dead-1"}');
   perform sendlinks.revoke_link(c, (r->>'link_id')::uuid);
   o := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"x","url":"https://a.b","ref":"dead-1","on_duplicate":"reissue"}');
-  assert o->>'error' = 'link_inactive' and o->>'detail' = 'revoked', 'dead link not reissued: ' || o;
+  assert o->>'error' = 'link_inactive' and o->>'detail' = 'revoked', 'dead link not reissued: ' || o::text;
 
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"text","title":"x","text":"y","max_views":1}');
   o := sendlinks.open_link(r->>'token');
@@ -240,13 +240,13 @@ begin
   tok := r->>'token'; lid := (r->>'link_id')::uuid;
 
   r := sendlinks.continue_link(tok, ip, ua);
-  assert r->>'reason' = 'no_recent_view', 'no continuation before a spent view: ' || r;
+  assert r->>'reason' = 'no_recent_view', 'no continuation before a spent view: ' || r::text;
 
   r := sendlinks.open_link(tok, null, ip, ua, true);
-  assert (r->>'views')::int = 1, 'the first piece spends one view: ' || r;
+  assert (r->>'views')::int = 1, 'the first piece spends one view: ' || r::text;
 
   r := sendlinks.continue_link(tok, ip, ua);
-  assert (r->>'ok')::boolean and r->>'path' = 'guides/ai-readiness.pdf', 'same viewer continues: ' || r;
+  assert (r->>'ok')::boolean and r->>'path' = 'guides/ai-readiness.pdf', 'same viewer continues: ' || r::text;
   assert (select view_count from sendlinks.links where id = lid) = 1, 'a continuation spends nothing';
 
   -- Phones fetch later pieces from another address (a 5G phone moving between IPv6 and IPv4)
@@ -333,15 +333,15 @@ begin
   e0 := (select expires_at from sendlinks.links where id = lid);
 
   m := sendlinks.mark_sent(c, lid, '{"message_id":"gmail-123"}');
-  assert (m->>'ok')::boolean and (m->>'first')::boolean, 'first mark: ' || m;
+  assert (m->>'ok')::boolean and (m->>'first')::boolean, 'first mark: ' || m::text;
   assert (m->>'expires_at')::timestamptz between now() + interval '23 hours 59 minutes' and now() + interval '24 hours 1 minute',
-    'life restarts at the send, same length: ' || m;
+    'life restarts at the send, same length: ' || m::text;
   assert (select sent_at from sendlinks.links where id = lid) is not null, 'sent_at stored';
   assert (select count(*) from sendlinks.events where link_id = lid and kind = 'sent') = 1, 'one sent event';
   assert (select detail->>'message_id' from sendlinks.events where link_id = lid and kind = 'sent') = 'gmail-123', 'message id kept';
 
   m2 := sendlinks.mark_sent(c, lid, '{}');
-  assert (m2->>'ok')::boolean and not (m2->>'first')::boolean, 'second mark is not first: ' || m2;
+  assert (m2->>'ok')::boolean and not (m2->>'first')::boolean, 'second mark is not first: ' || m2::text;
   assert m2->>'sent_at' = m->>'sent_at' and m2->>'expires_at' = m->>'expires_at', 'first call wins';
   assert (select count(*) from sendlinks.events where link_id = lid and kind = 'sent') = 1, 'still one sent event';
 
@@ -357,7 +357,7 @@ begin
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"Dead","url":"https://a.b"}');
   perform sendlinks.revoke_link(c, (r->>'link_id')::uuid, 'test');
   m := sendlinks.mark_sent(c, (r->>'link_id')::uuid, '{}');
-  assert m->>'error' = 'link_inactive' and m->>'detail' = 'revoked', 'revoked link stays dead: ' || m;
+  assert m->>'error' = 'link_inactive' and m->>'detail' = 'revoked', 'revoked link stays dead: ' || m::text;
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"Old","url":"https://a.b"}');
   update sendlinks.links set expires_at = now() - interval '1 minute' where id = (r->>'link_id')::uuid;
   assert sendlinks.mark_sent(c, (r->>'link_id')::uuid, '{}')->>'error' = 'link_inactive', 'expired link stays dead';
@@ -365,7 +365,7 @@ begin
   -- An overlong message id is cut, not refused.
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"url","title":"Long id","url":"https://a.b"}');
   m := sendlinks.mark_sent(c, (r->>'link_id')::uuid, jsonb_build_object('message_id', repeat('x', 500)));
-  assert (m->>'ok')::boolean, 'long id accepted: ' || m;
+  assert (m->>'ok')::boolean, 'long id accepted: ' || m::text;
   assert (select char_length(detail->>'message_id') from sendlinks.events
            where link_id = (r->>'link_id')::uuid and kind = 'sent') = 200, 'message id cut to 200';
   raise notice 'ok: sent marks';
@@ -409,14 +409,14 @@ begin
   n0 := (select count(*) from sendlinks.events);
 
   s := sendlinks.sweep_expired_uploads();
-  assert (s->>'dry_run')::boolean, 'dry run by default: ' || s;
-  assert (s->>'count')::int = 1 and (s->>'bytes')::bigint = 100, 'only dead.pdf: ' || s;
-  assert s->'paths' = '["mindmake/2026-01/a/dead.pdf"]'::jsonb, 'path list: ' || s;
+  assert (s->>'dry_run')::boolean, 'dry run by default: ' || s::text;
+  assert (s->>'count')::int = 1 and (s->>'bytes')::bigint = 100, 'only dead.pdf: ' || s::text;
+  assert s->'paths' = '["mindmake/2026-01/a/dead.pdf"]'::jsonb, 'path list: ' || s::text;
   assert (select count(*) from sendlinks.events) = n0, 'dry run writes nothing';
   assert (select count(*) from sendlinks.links where swept_at is not null) = 0, 'dry run marks nothing';
 
   s := sendlinks.sweep_expired_uploads(false);
-  assert not (s->>'dry_run')::boolean and (s->>'count')::int = 1, 'real run: ' || s;
+  assert not (s->>'dry_run')::boolean and (s->>'count')::int = 1, 'real run: ' || s::text;
   assert (select count(*) from sendlinks.links where swept_at is not null) = 2, 'both links of dead.pdf marked';
   assert (select count(*) from sendlinks.events where kind = 'upload_swept') = 2, 'one event per link';
 
@@ -442,7 +442,7 @@ declare
 begin
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"file","title":"Card","bucket":"content-library","path":"guides/ai-readiness.pdf","max_views":1}');
   m := sendlinks.link_meta(r->>'token', 'ip-page', 'Mozilla/5.0 (Android)');
-  assert (m->>'ok')::boolean and m->>'state' = 'active', 'meta of an active link: ' || m;
+  assert (m->>'ok')::boolean and m->>'state' = 'active', 'meta of an active link: ' || m::text;
   assert m->>'title' = 'Card' and m->>'kind' = 'file' and m->>'venture' = 'mindmake', 'card fields';
   assert m->>'content_type' = 'application/pdf' and (m->>'bytes')::bigint = 48213, 'file facts';
   assert not (m->>'has_password')::boolean and (m->>'max_views')::int = 1, 'flags';
@@ -454,7 +454,7 @@ begin
   perform sendlinks.link_meta(r->>'token', 'ip-scanner', 'Mozilla/5.0');
   assert (sendlinks.open_link(r->>'token', null, 'ip-page', 'Mozilla/5.0 (Android)')->>'ok')::boolean, 'read-once survives card reads';
   m := sendlinks.link_meta(r->>'token', null, null);
-  assert not (m->>'ok')::boolean and m->>'reason' = 'exhausted', 'used-up link: ' || m;
+  assert not (m->>'ok')::boolean and m->>'reason' = 'exhausted', 'used-up link: ' || m::text;
   assert sendlinks.link_meta('nope', null, null)->>'reason' = 'not_found', 'unknown token';
   r := sendlinks.create_link(c, '{"venture":"mindmake","kind":"text","title":"Secret","text":"hidden","password":"pw"}');
   m := sendlinks.link_meta(r->>'token', null, null);
