@@ -1,6 +1,6 @@
 # sendlinks
 
-Control Center uses SendLinks for expiring, revocable, view-limited file, text and URL links with open and download receipts, so whoever sends a thing knows whether it was opened. The n8n bearer is revoked. Mindmaker OS hosts the `sendlinks` schema and `sendlinks-api` and `sendlinks-open` functions. See `NOW.md` for status, `docs/STATE.md` for current truth and `docs/DECISIONS.md` for rationale.
+Control Center uses SendLinks for expiring, revocable, view-limited file, text and URL links with open and download receipts, so whoever sends a thing knows whether it was opened. The n8n bearer is revoked. Mindmaker OS hosts the `sendlinks` schema and `sendlinks-api` and `sendlinks-open` functions. See `NOW.md` for status, `docs/STATE.md` for current truth and `docs/DECISIONS.md` for rationale. Before you change or judge any one part, read its entry in `docs/QUALITY_MANUAL.md`.
 
 <!-- north-star:start -->
 ## North Star: read it first, every session
@@ -21,8 +21,10 @@ Control Center uses SendLinks for expiring, revocable, view-limited file, text a
 
 ```sh
 bash scripts/check-no-secrets.sh   # CI, on every push and pull request
-bash tests/run-local.sh            # CI too (tests.yml); needs a local Postgres and Deno: SQL suites, then the handler tests
-deno check supabase/functions/*/index.ts && deno lint supabase/functions/   # the edge functions, before a deploy
+bash tests/run-local.sh            # CI too (tests.yml); needs a local Postgres and Deno: SQL suites, handler tests, page tests
+bash tests/breakages.sh            # CI too; plants known faults and fails if the suite misses one
+node scripts/check-quality-manual.mjs   # CI too; the manual against the workflows
+deno check supabase/functions/*/*.ts tests/*.ts && deno lint supabase/functions/ tests/   # CI too
 ```
 
 ## Close out

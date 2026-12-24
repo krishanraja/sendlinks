@@ -13,6 +13,9 @@ and their approvals; SendLinks never emails anyone.
 
 ## What it guarantees
 
+This is what `main` does. The fixes of 19 and 21 December 2026 are not live until the deploy in
+[`docs/STATE.md`](docs/STATE.md), "Next action".
+
 - A link is a 43 character random token. Only its SHA-256 is stored, so a database read cannot
   produce a working link.
 - Every link expires: 7 days by default, 90 days at most.
@@ -22,7 +25,8 @@ and their approvals; SendLinks never emails anyone.
 - Video and audio can be played and seeked on a phone: the open route answers byte ranges
   (`Accept-Ranges: bytes`, `206` with `Content-Range`). A piece starting at byte 0 is an open and
   spends a view; a later piece spends nothing and is served while anyone has opened the link in the
-  last 30 minutes and it is still active (phones change address and agent mid-file). Read-once
+  last 30 minutes, the last view a limit allows included, until the link expires or is revoked (phones
+  change address and agent mid-file). Read-once
   and password links ignore ranges and stay whole file, one spend. With ranges, the download
   receipt is the last byte of the file served in any piece, once per viewer per 30 minutes.
 - Optional `max_views` (1 means read once), optional password (bcrypt, locks after 10 wrong tries).
@@ -33,7 +37,8 @@ and their approvals; SendLinks never emails anyone.
   before 14 November 2026 is, has no such page: a scanner can spend its view and see the content.
 - If the content cannot be handed over (Storage error), the view is given back and the
   recipient gets a 503 to retry.
-- Every open, denial and preview is written to an append-only event log. IPs are kept only as a
+- Every open, refused open and preview is written to an append-only event log. A refused later piece
+  of a file and a visit to a closed link's page are not. IPs are kept only as a
   hash salted with the token, so one visitor cannot be followed across links.
 - It is not end-to-end encrypted, unlike Bitwarden Send: the engine holds the content, so the
   protection is the token, private storage and expiry.
@@ -78,7 +83,7 @@ Response `201` (or `200` on reissue):
 { "ok": true, "link_id": "8f0c...", "url": "https://mindmake.co/l/Qm9...", "expires_at": "...", "state": "active", "reissued": false }
 ```
 
-Errors: `401 unauthorized`, `409 duplicate_ref | link_inactive`, `400 unknown_venture | venture_not_allowed |
+Errors: `401 unauthorized`, `404 not_found`, `409 duplicate_ref | link_inactive`, `400 unknown_venture | venture_not_allowed |
 bucket_not_allowed | object_not_found | bad_expiry | invalid`, `413 file_size`.
 
 ### Read a link: `GET /links/{link_id}`
@@ -140,7 +145,7 @@ and opens the content only on the click. The page, and any caller that skips it,
 returns plain text. `POST .../{token}` with `{"password": "..."}` streams a file link and returns JSON
 (`kind`, `title`, `url` or `text`) for the others; a password link always opens this way.
 Refusals: `404` unknown, `410` expired, withdrawn or used up, `401` password needed,
-`403` wrong password, `423` locked, `503` try again (view refunded).
+`403` wrong password or a later piece with no open in the last 30 minutes, `423` locked, `503` try again (view refunded).
 
 ## From n8n
 
@@ -170,12 +175,17 @@ Use `{{ $json.url }}` from the response in the email draft. A `ref` per send mak
 
 `tests/run-local.sh` builds a throwaway Postgres database with the Supabase pieces the migration
 needs, applies `supabase/migrations/`, runs the SQL tests, then drives both HTTP handlers against
-it with a fake Storage. Needs `psql`, a local Postgres and Deno.
+it with a fake Storage and runs the recipient page's script. Needs `psql`, a local Postgres and Deno.
+`tests/breakages.sh` plants known faults in a copy and fails if the suite misses one.
+
+Before you change or judge any one part, read its entry in
+[`docs/QUALITY_MANUAL.md`](docs/QUALITY_MANUAL.md).
 
 ```
 supabase/migrations/   schema and the SQL engine (all rules live here)
 supabase/functions/    sendlinks-api, sendlinks-open, _shared (HTTP layer, wiring, tests)
-tests/                 local harness and SQL tests
+tests/                 local harness, SQL tests, page tests and the planted faults
 web/                   recipient/ (the live page's source), mock/ (the approved mock, a record)
-docs/                  STATE.md (current truth), DECISIONS.md, DEPLOY.md, history/LOG.md
+docs/                  STATE.md (current truth), QUALITY_MANUAL.md (what good is, part by part), DECISIONS.md,
+                       DEPLOY.md, NORTH_STAR.md, HARNESS_CONTEXT.md (the shared route list), history/LOG.md (past)
 ```
