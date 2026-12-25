@@ -26,6 +26,7 @@ Krish's engine: every file that reaches a customer goes as a tracked link (DEL-0
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":null,"current":null,"current_as_of":null,"current_source":null,"urgency":4,"urgency_reason":"not measured yet"} --> **North Star number: U4, not measured.** Files Krish sends that open first time and tell him so: 100 in 100 by 29 March 2027. Counting failed opens and lost receipts comes first.
 
+- The two lines in the North Star file that say which of Krish's goals this project helps, and what the project is for, are now plain sentences that make sense to someone who has never seen it. The North Star, its number, target and date are unchanged. (2026-12-25)
 - Krish set the first North Star number: every file he sends opens first time, on any phone or computer, and he is told when it does, by 29 March 2027. Later: half the buyers who open a file reply within a week. (2026-12-25)
 - The quality manual is at docs/QUALITY_MANUAL.md, with a pass mark, a check and a next step for each part. Every pull request now checks it, runs the recipient page's own script, and plants nine known faults that the suite must catch. Nothing live changed. (2026-12-24)
 - Three delivery faults are fixed in `main` and not live: a download longer than 30 seconds was cut off, the last viewer a limit allows could not play a video through, and an upload stayed behind when creating its link failed. The full test suite now runs on every pull request. (2026-12-21)
