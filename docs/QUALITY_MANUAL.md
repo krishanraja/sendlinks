@@ -126,6 +126,5 @@ Pick a part and read its entry. Follow [The loop](#the-loop). Change one thing, 
 
 - Krish: yes or no to the deploy in [STATE.md](STATE.md), "Next action".
 - Krish: ten minutes with an iPhone, after the deploy.
-- Krish: a North Star for this repository. None is set, so the order of the parts above is this manual's own.
 - A session in Control Center: sent marks.
 - Not proven: what mail scanners do with a link, how a 25 MB file behaves live, and how many receipts are lost.

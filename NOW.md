@@ -24,7 +24,7 @@ Krish's engine: every file that reaches a customer goes as a tracked link (DEL-0
 
 ## Where it is right now (as of 2026-12-24)
 
-<!-- north-star-state {"week_of":"2026-12-21","week_target":null,"current":null,"current_as_of":null,"current_source":null,"urgency":4,"urgency_reason":"no North Star of its own yet; Krish sets one"} --> **North Star number: U4, not measured.** sendlinks has no North Star of its own yet (`docs/NORTH_STAR.md`); Krish sets one.
+<!-- north-star-state {"week_of":"2026-12-21","week_target":null,"current":null,"current_as_of":null,"current_source":null,"urgency":4,"urgency_reason":"not measured yet"} --> **North Star number: U4, not measured.** Files Krish sends that open first time and tell him so: 100 in 100 by 29 March 2027. Counting failed opens and lost receipts comes first.
 
 - The quality manual is at docs/QUALITY_MANUAL.md, with a pass mark, a check and a next step for each part. Every pull request now checks it, runs the recipient page's own script, and plants nine known faults that the suite must catch. Nothing live changed. (2026-12-24)
 - Three delivery faults are fixed in `main` and not live: a download longer than 30 seconds was cut off, the last viewer a limit allows could not play a video through, and an upload stayed behind when creating its link failed. The full test suite now runs on every pull request. (2026-12-21)
@@ -46,7 +46,6 @@ Earlier changes are in `docs/history/LOG.md`.
 ## What is next and what is waiting on Krish
 
 - Next (2026-12-24): on Krish's yes, a session applies `20261221234000_sendlinks_ranges_last_view` and then deploys `sendlinks-api` and `sendlinks-open` from `main` (`docs/DEPLOY.md` sections 1 and 3); done when the deployed sources match `main`, "sendlinks receipt write failed" included, and a canary file link still streams.
-- Hold: the North Star. Only Krish sets it. The open and download receipts already stored can measure a number about links being opened as soon as they choose one.
 - Hold: sent marks. A session in `krishanraja/control-center` calls `POST /links/{id}/sent` when a message goes; done when a sent link reads back `sent_at`.
 - Hold: the iPhone check. A session makes a fresh mp4 link with `make_send_link`; Krish opens it on an iPhone; the result goes in `docs/STATE.md`.
 - Hold: the expired upload sweep. Four links have expired uploads waiting (2026-12-21). A session runs the dry run and Krish's yes clears the removal (`docs/STATE.md`, open item 3).
@@ -57,7 +56,7 @@ Earlier changes are in `docs/history/LOG.md`.
 
 ## Read next
 
-- `docs/NORTH_STAR.md`: says the North Star is not set.
+- `docs/NORTH_STAR.md`: the North Star, its number and what counts.
 - `docs/STATE.md`: the current truth, with evidence and the open items.
 - `docs/DECISIONS.md`: why it is built this way.
 - `docs/DEPLOY.md`: every production step and its readback.
