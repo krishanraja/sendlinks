@@ -8,9 +8,9 @@ Last verified: 2026-12-25
 
 Set by Krish on 25 December 2026, from a draft he was shown and said yes to. It is not reached yet. It is what every session in this repository works toward.
 
-Serves: the goal "A company at empire size, and his" in Krish's goals (ai-harness `state/goals.yaml`), and through it the Ikigai's "What the company is worth, sold or held".
+Serves: the goal "Mindmake is a hugely valuable company that he owns", which is one of Krish's goals (they are kept in ai-harness `state/goals.yaml`). The files Krish sends to leaders help him win clients, so each file has to open the first time. The goal comes from this line of his Ikigai, which is his written purpose, in his own words: "What the company is worth, sold or held."
 
-Job: make every file he sends open first time, and tell him when it does.
+Job: make every file Krish sends open the first time, and tell him when someone opens it.
 
 ## The number
 
