@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/sendlinks
 product: SendLinks
-as_of: 2026-12-24
+as_of: 2026-12-25
 head: 11454a8
 lifecycle: live
 production_url: none (two Supabase edge functions on the Mindmaker OS project)
@@ -22,7 +22,7 @@ Expiring, revocable, view-limited links to a file, text or url, made by the engi
 
 Krish's engine: every file that reaches a customer goes as a tracked link (DEL-002), so Control Center knows who opened what was sent.
 
-## Where it is right now (as of 2026-12-24)
+## Where it is right now (as of 2026-12-25)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":null,"current":null,"current_as_of":null,"current_source":null,"urgency":4,"urgency_reason":"not measured yet"} --> **North Star number: U4, not measured.** Files Krish sends that open first time and tell him so: 100 in 100 by 29 March 2027. Counting failed opens and lost receipts comes first.
 
@@ -52,7 +52,7 @@ Earlier changes are in `docs/history/LOG.md`.
 - Hold: `skill-deliveries` is still a public bucket. Way out in `docs/STATE.md`, open item 5; making it private is Krish's yes.
 - Hold: the n8n API key pasted into chat on 2026-10-22 has no record of being rotated. Krish rotates it in n8n and deletes the dead `SendLinks` credential there.
 - Hold: the 2026-12-20 step "verify that the repository administration publisher sees no pending changes" is not confirmed. Its last change landed as #38 on 2026-12-20; a session in ai-harness clears it by running the publisher's check.
-- North Star check (2026-12-24): holds.
+- North Star check (2026-12-25): holds.
 
 ## Read next
 
