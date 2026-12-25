@@ -3,7 +3,7 @@
 Expiring, revocable, view-limited links to resources, created by the Mindmake engine for any
 venture and opened by the person it was meant for. The result it exists for: whatever goes to a
 customer goes as a link that ends when it should, and the sender knows whether it was opened.
-Krish has not set a North Star yet ([`docs/NORTH_STAR.md`](docs/NORTH_STAR.md)); where it stands and
+Every file Krish sends should open first time, and tell him so ([`docs/NORTH_STAR.md`](docs/NORTH_STAR.md)); where it stands and
 the next step are in [`NOW.md`](NOW.md). Modelled on Bitwarden Send (text, file or url;
 expiry; max views; optional password; revoke), rebuilt lean on the Mindmaker OS Supabase project.
 

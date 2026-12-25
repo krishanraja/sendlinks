@@ -5,7 +5,11 @@ Control Center uses SendLinks for expiring, revocable, view-limited file, text a
 <!-- north-star:start -->
 ## North Star: read it first, every session
 
-[`docs/NORTH_STAR.md`](docs/NORTH_STAR.md). It is not set yet: only Krish sets it. Say so before starting, and check the state line, the first line under "Where it is right now" in `NOW.md` (U4 until Krish sets a number), by [the harness contract](https://github.com/krishanraja/ai-harness/blob/main/contract/north-star-metric.md).
+This repository's North Star is [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md): files Krish sends open first time, on any phone or computer, and he is told when they do.
+
+- Read it before any work, every session, and say which part of it the task moves. If it moves nothing, say so first and let Krish decide.
+- Check the state line, the first line under "Where it is right now" in `NOW.md`, and push at the intensity [the harness contract](https://github.com/krishanraja/ai-harness/blob/main/contract/north-star-metric.md) sets for its urgency.
+- Only Krish changes it.
 <!-- north-star:end -->
 
 ## Rules
