@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/sendlinks
 product: SendLinks
-as_of: 2026-12-25
+as_of: 2026-12-27
 head: 11454a8
 lifecycle: live
 production_url: none (two Supabase edge functions on the Mindmaker OS project)
@@ -22,10 +22,11 @@ Expiring, revocable, view-limited links to a file, text or url, made by the engi
 
 Krish's engine: every file that reaches a customer goes as a tracked link (DEL-002), so Control Center knows who opened what was sent.
 
-## Where it is right now (as of 2026-12-25)
+## Where it is right now (as of 2026-12-27)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":null,"current":null,"current_as_of":null,"current_source":null,"urgency":4,"urgency_reason":"not measured yet"} --> **North Star number: U4, not measured.** Files Krish sends that open first time and tell him so: 100 in 100 by 29 March 2027. Counting failed opens and lost receipts comes first.
 
+- The repairs of 19 and 21 December are live, on Krish's yes. Large files on slow connections should no longer be cut off, the last person a view limit allows can finish a video, a failed upload is cleaned up, and a download record that fails to save now leaves a line in the log. A test file came back identical and its download was recorded, and a link sent in November still says it has expired. A large file on a slow connection has not been tried on the live service. The two older lines here that call these fixes not live, dated 2026-12-21, are out of date. (2026-12-27)
 - The two lines in the North Star file that say which of Krish's goals this project helps, and what the project is for, are now plain sentences that make sense to someone who has never seen it. The North Star, its number, target and date are unchanged. (2026-12-25)
 - Krish set the first North Star number: every file he sends opens first time, on any phone or computer, and he is told when it does, by 29 March 2027. Later: half the buyers who open a file reply within a week. (2026-12-25)
 - The quality manual is at docs/QUALITY_MANUAL.md, with a pass mark, a check and a next step for each part. Every pull request now checks it, runs the recipient page's own script, and plants nine known faults that the suite must catch. Nothing live changed. (2026-12-24)
@@ -47,14 +48,14 @@ Earlier changes are in `docs/history/LOG.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-25): on Krish's yes, a session applies `20261221234000_sendlinks_ranges_last_view` and then deploys `sendlinks-api` and `sendlinks-open` from `main` (`docs/DEPLOY.md` sections 1 and 3); done when the deployed sources match `main`, "sendlinks receipt write failed" included, and a canary file link still streams.
+- Next (2026-12-27): a session makes a fresh mp4 link with `make_send_link`, Krish opens it on an iPhone, and the result goes in `docs/STATE.md`.
 - Hold: sent marks. A session in `krishanraja/control-center` calls `POST /links/{id}/sent` when a message goes; done when a sent link reads back `sent_at`.
 - Hold: the iPhone check. A session makes a fresh mp4 link with `make_send_link`; Krish opens it on an iPhone; the result goes in `docs/STATE.md`.
 - Hold: the expired upload sweep. Four links have expired uploads waiting (2026-12-21). A session runs the dry run and Krish's yes clears the removal (`docs/STATE.md`, open item 3).
 - Hold: `skill-deliveries` is still a public bucket. Way out in `docs/STATE.md`, open item 5; making it private is Krish's yes.
 - Hold: the n8n API key pasted into chat on 2026-10-22 has no record of being rotated. Krish rotates it in n8n and deletes the dead `SendLinks` credential there.
 - Hold: the 2026-12-20 step "verify that the repository administration publisher sees no pending changes" is not confirmed. Its last change landed as #38 on 2026-12-20; a session in ai-harness clears it by running the publisher's check.
-- North Star check (2026-12-25): holds.
+- North Star check (2026-12-27): holds.
 
 ## Read next
 
