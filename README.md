@@ -13,8 +13,8 @@ and their approvals; SendLinks never emails anyone.
 
 ## What it guarantees
 
-This is what `main` does. The fixes of 19 and 21 December 2026 are not live until the deploy in
-[`docs/STATE.md`](docs/STATE.md), "Next action".
+This is what `main` does, and what has been live since the deploy of 27 December 2026
+([`docs/STATE.md`](docs/STATE.md)).
 
 - A link is a 43 character random token. Only its SHA-256 is stored, so a database read cannot
   produce a working link.

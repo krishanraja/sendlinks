@@ -2,7 +2,7 @@
 
 This repository makes links that expire, to a file, a text or a web address, with receipts that say whether the person opened and downloaded it.
 11 out of 10 means 50 links all work for real people. They cover a PDF, a text, a web address, a large file on a slow connection and a video, on a real iPhone, Android, Mac and Windows machine, and five go through mail scanners. Every file arrives identical, every video starts within three seconds, no scanner spends a view, and every receipt matches what the testers wrote down. This test was proposed on 24 December 2026 and Krish has not ruled on it.
-On 24 December 2026 links are in use and the test has never been run. Three delivery fixes and a lost-receipt fix are merged and not live ([STATE.md](STATE.md)). No iPhone has been tried.
+On 27 December 2026 links are in use and the test has never been run. Three delivery fixes and a lost-receipt fix went live that day ([STATE.md](STATE.md)). No iPhone has been tried.
 
 ## How to use this
 
@@ -16,11 +16,11 @@ Pick a part and read its entry. Follow [The loop](#the-loop). Change one thing, 
 
 - **Bar.** The bytes that arrive are the bytes that were stored, however slow the connection, up to the 25 MB limit. If storage fails before the first byte, the view is given back.
 - **Good.** 22 October 2026: an uploaded file came back byte-identical from the live service ([STATE.md](STATE.md)).
-- **Bad.** 21 December 2026: a 30 second limit meant for the wait also cut the transfer, so a slow download broke and a read-once link was spent (793e904). The fix is in `main`. The live version still does this.
+- **Bad.** 21 December 2026: a 30 second limit meant for the wait also cut the transfer, so a slow download broke and a read-once link was spent (793e904). The fix went live on 27 December 2026.
 - **Check.** Blocks the merge: `bash tests/run-local.sh` sends a slow transfer through a stand-in for storage. `bash tests/breakages.sh` puts the fault back and fails if the suite misses it. Neither uses the real storage or a large file.
 - **Judge.** The person who opens the file. A check on the live service needs a canary key, which needs Krish's yes.
-- **Last result.** 24 December 2026: passes here. Live, the largest file on record is 2,055,849 bytes, on 22 October 2026.
-- **Raise it.** Deploy the fix, on Krish's yes ([STATE.md](STATE.md), "Next action"). The risk is that a bad deploy breaks links already sent, so keep the old source ready to put back. Then fetch a 25 MB file at 1 Mbit a second and compare it with the original.
+- **Last result.** 27 December 2026: a 252,349 byte PDF came back identical from the live service, whole and in two pieces. That file is too small to test a slow line. The largest live file on record is 2,055,849 bytes, on 22 October 2026.
+- **Raise it.** Fetch a 25 MB file at 1 Mbit a second from the live service and compare it with the original.
 - **Stop when.** That fetch is identical three times.
 
 ### A video plays on a phone
@@ -31,7 +31,7 @@ Pick a part and read its entry. Follow [The loop](#the-loop). Change one thing, 
 - **Check.** Blocks the merge: `bash tests/run-local.sh` asks for a video in pieces, from other addresses and players, and on the last view a limit allows. `bash tests/breakages.sh` puts the header fault and the last view fault back. No real player runs, so neither measures the start.
 - **Judge.** Krish, on a real phone. He found both faults that code reading had missed.
 - **Last result.** Android, 14 November 2026: plays, about five seconds to start. iPhone: never measured.
-- **Raise it.** Try an iPhone with a fresh link, after the deploy. Then move the index to the front of the file when a video is uploaded: the player now needs three requests before it can start.
+- **Raise it.** Try an iPhone with a fresh link. Then move the index to the front of the file when a video is uploaded: the player now needs three requests before it can start.
 - **Stop when.** Both phones start within three seconds, twice.
 
 ### The page a recipient lands on
@@ -49,11 +49,11 @@ Pick a part and read its entry. Follow [The loop](#the-loop). Change one thing, 
 
 - **Bar.** Every open is recorded. A complete download is recorded once; for a file fetched in pieces, once per viewer in 30 minutes. A receipt that could not be written says so in the log.
 - **Good.** 22 October 2026: a live canary link recorded created, opened and downloaded, and the caller's webhook was called ([STATE.md](STATE.md)).
-- **Bad.** Until 19 December 2026 a receipt that failed to save left no trace (3bf3e5c). The live version still does this.
+- **Bad.** Until 19 December 2026 a receipt that failed to save left no trace (3bf3e5c). Live since 27 December 2026, it says so in the log.
 - **Check.** Blocks the merge: `bash tests/run-local.sh` covers opens, cut-off downloads, webhooks and a receipt that fails to save. `bash tests/breakages.sh` makes that last failure silent again and must catch it. Nothing counts receipts lost in real use.
 - **Judge.** A recipient who writes down what they did, compared with the record.
-- **Last result.** 24 December 2026: passes here. Lost receipts have never been counted.
-- **Raise it.** Deploy the log line with the file fix. After two weeks, read how often "sendlinks receipt write failed" appears. If it appears, write the receipt again before giving up.
+- **Last result.** 27 December 2026: every open and download of a live test link was recorded. Lost receipts have never been counted.
+- **Raise it.** From 10 January 2027, read how often "sendlinks receipt write failed" appears. If it appears, write the receipt again before giving up.
 - **Stop when.** 20 opens written down by hand match 20 receipts.
 
 ### Making a link and ending it
@@ -63,7 +63,7 @@ Pick a part and read its entry. Follow [The loop](#the-loop). Change one thing, 
 - **Bad.** 22 October 2026: about one request in three hung on its first database call in the live canary, so the functions stopped connecting directly ([DECISIONS.md](DECISIONS.md), D7).
 - **Check.** Blocks the merge: `bash tests/run-local.sh` builds the database from every migration on Postgres 17, as the live project runs, then runs `tests/sql/sendlinks_test.sql`. It cannot show whether the live database has the same migrations.
 - **Judge.** Control Center, the only caller.
-- **Last result.** 24 December 2026: passes. The live database is one migration behind `main` ([STATE.md](STATE.md), 21 December).
+- **Last result.** 24 December 2026: passes. On 27 December 2026 the live database has every migration in `main` ([STATE.md](STATE.md)).
 - **Raise it.** Have Control Center mark each send with `POST /links/{id}/sent`. Until it does, a link's week starts when the message is drafted.
 - **Stop when.** Every link Control Center makes carries a sent mark. Add no new kind of link without a caller asking.
 
@@ -71,7 +71,7 @@ Pick a part and read its entry. Follow [The loop](#the-loop). Change one thing, 
 
 - **Bar.** A file goes only when every link to it has expired. A file with no link is never touched.
 - **Good.** 14 November 2026: 18 canary files removed on Krish's yes, and a second dry run listed none ([STATE.md](STATE.md)).
-- **Bad.** Until 21 December 2026 an upload stayed for good when making its link failed (793e904). The live version still does this, and the clearing job never touches a file with no link.
+- **Bad.** Until 21 December 2026 an upload stayed for good when making its link failed (793e904). The clearing job never touches a file with no link.
 - **Check.** Blocks the merge: `bash tests/run-local.sh` covers what is picked, the dry run and an upload whose link failed. Nobody is told when files are waiting.
 - **Judge.** Krish, before each removal.
 - **Last result.** 21 December 2026: four links had expired files waiting ([STATE.md](STATE.md), open item 3).
@@ -99,7 +99,7 @@ Pick a part and read its entry. Follow [The loop](#the-loop). Change one thing, 
 
 ## Focus on
 
-- The waiting deploy. Recipients still meet faults fixed on 19 and 21 December 2026 (3bf3e5c, 793e904).
+- A large file on a slow line, on the live service. The fix went live on 27 December 2026 and only the local tests have proved it.
 - An iPhone. The check has been open since 14 November 2026 ([STATE.md](STATE.md)).
 - Files and video. After pieces arrived in 11454a8, four commits repaired delivery: d374cd1, 0edc138, 3bf3e5c and 793e904.
 

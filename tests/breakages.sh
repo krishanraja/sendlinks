@@ -32,7 +32,7 @@ http=supabase/functions/_shared/sendlinks.ts
 page=web/recipient/index.html
 
 # Faults this repository has had (793e904, 0edc138, 3bf3e5c).
-breaks "the last allowed view continues" supabase/migrations/20261221234000_sendlinks_ranges_last_view.sql \
+breaks "the last allowed view continues" supabase/migrations/20261227153446_sendlinks_ranges_last_view.sql \
   "not in ('active', 'exhausted')" "not in ('active')"
 breaks "a transfer slower than the answer limit still arrives whole" supabase/functions/_shared/runtime.ts \
   "clearTimeout(timer);" ""

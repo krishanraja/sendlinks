@@ -4,11 +4,8 @@ Target: the Mindmaker OS Supabase project (us-west-2), whose ref is `$SUPABASE_P
 shell that deploys; it is never written in this public repository. Each step below is a
 separate production action and needs Krish's approval at the time it runs.
 
-Status: steps 1 to 5 done on 2026-10-22; both functions last deployed on 2026-11-14 (docs/STATE.md has
-the readback). Merging to `main` deploys nothing. **Waiting now, one approval, in this order:** step 1 for
-`20261221234000_sendlinks_ranges_last_view` (replaces one function, changes no data and works with the code
-already live), then step 3 for both functions: `sendlinks-open` lacks the receipt-write log line (#35) and
-the slow download fix, `sendlinks-api` lacks the clean-up of an upload whose link was not created.
+Status: steps 1 to 5 done on 2026-10-22; both functions and all eight migrations last released on
+2026-12-27 (docs/STATE.md has the readback). Merging to `main` deploys nothing. Nothing is waiting.
 
 ## 1. Apply the migrations
 
@@ -21,6 +18,9 @@ ranges. `sendlinks_sent` adds sent marks, `sendlinks_ranges_any_viewer` widens w
 served to, `sendlinks_sweep` picks expired uploads, and `sendlinks_link_card` adds the recipient page's
 card (all 2026-11-14). `sendlinks_ranges_last_view` (2026-12-21) lets the last view a limit allows play
 through; it replaces `continue_link` and adds no function. None writes the storage schema.
+
+The endpoint stamps its own version number, the moment it ran. After applying, rename the file in
+`supabase/migrations/` to the version the history shows, or `supabase db push` will try to run it again.
 
 Readback:
 
@@ -49,6 +49,9 @@ Both authenticate themselves (`sendlinks-api` by bearer hash, `sendlinks-open` i
 supabase functions deploy sendlinks-api  --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
 supabase functions deploy sendlinks-open --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
 ```
+
+Run by an agent, the Supabase CLI refuses both commands until `--yes` is added. Add it only once Krish has said yes
+to this deploy.
 
 They use the platform-injected `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, and reach the
 database only through PostgREST (D7).
