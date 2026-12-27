@@ -265,7 +265,7 @@ begin
   assert sendlinks.continue_link(r->>'token', 'ip-hash-old', ua)->>'reason' = 'no_recent_view', 'an open 31 minutes ago is too old';
 
   -- Exhausted by real views: the second view is the last. It plays through for its 30 minutes,
-  -- spends nothing more, and no new open is given (20261221234000_sendlinks_ranges_last_view).
+  -- spends nothing more, and no new open is given (20261227153446_sendlinks_ranges_last_view).
   perform sendlinks.open_link(tok, null, 'ip-hash-b', ua, true);
   assert (select sendlinks.link_state(l) from sendlinks.links l where id = lid) = 'exhausted', 'the second view is the last';
   assert (sendlinks.continue_link(tok, 'ip-hash-b', ua)->>'ok')::boolean, 'the last allowed view continues';
